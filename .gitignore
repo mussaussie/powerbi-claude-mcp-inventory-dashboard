@@ -1,0 +1,51 @@
+# ── Power BI cache & temp files ──────────────────────────
+.pbi/
+*.pbix.lock
+*.pbip.lock
+LocalSettings.json
+DiagramLayout.json
+
+# ── Solution / pre-built exercise files ──────────────────
+# DataCamp course solution files — not part of our build
+Exercises/
+Datasets/
+PROJECT_INSTRUCTIONS.md
+
+# ── Duplicate config folder ───────────────────────────────
+# CLAUDE.md and PROJECT_INSTRUCTIONS.md live in root already
+files/
+
+# ── Private working notes / prompts ───────────────────────
+AGENTS.md
+CLAUDE.md
+LINKEDIN_POST.md
+WarmeHands_HTML_DAX_Measures.docx
+WarmeHands_PowerBI_Handoff.docx
+screenshots/exec_summary.png
+
+# ── Claude session working files ─────────────────────────
+fix_html.py
+margins.json
+
+# ── Python / Node build artefacts ────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+node_modules/
+package.json
+package-lock.json
+
+# ── OS files ─────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Editor / IDE ─────────────────────────────────────────
+.vscode/
+.idea/
+*.code-workspace
+
+# ── Logs & temp ──────────────────────────────────────────
+*.log
+*.tmp
+*.bak

@@ -1,0 +1,43 @@
+table Customer
+	lineageTag: 6195e91c-908a-433d-8eab-0fe9c1ace0fa
+
+	column CustomerID
+		dataType: string
+		lineageTag: 3dcf5b04-254d-4da8-a288-d6850c74eb5e
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+		annotation SummarizationSetBy = Automatic
+
+	column InvoiceDate
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 4c64cc8a-301f-4ff7-a3b0-cceacc1dedae
+		summarizeBy: none
+		sourceColumn: InvoiceDate
+
+		variation Variation
+			isDefault
+			relationship: 5331a58f-b482-484b-9cf5-df3590eb0ca4
+			defaultHierarchy: LocalDateTable_5eef9c6a-14ac-4fd4-8d3d-bd4af165cc89.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\Users\mussa\OneDrive\Documents\Claude\Projects\Customer_Inventory_analysis\Datasets\WarmeHands - data.xlsx"), null, true),
+				    Customer_Sheet = Source{[Item="Customer",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Customer_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"CustomerID", type text}, {"InvoiceDate", type date}}),
+				    #"Replaced NA" = Table.ReplaceValue(#"Changed Type","NA",null,Replacer.ReplaceValue,{"CustomerID"}),
+				    #"Removed Nulls" = Table.SelectRows(#"Replaced NA", each [CustomerID] <> null and [CustomerID] <> ""),
+				    #"Removed Duplicates" = Table.Distinct(#"Removed Nulls", {"CustomerID"})
+				in
+				    #"Removed Duplicates"
+
+	annotation PBI_ResultType = Table
+

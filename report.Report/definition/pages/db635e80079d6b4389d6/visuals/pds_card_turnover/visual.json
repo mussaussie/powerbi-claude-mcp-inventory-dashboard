@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "pds_card_turnover",
+  "position": {
+    "x": 724,
+    "y": 16,
+    "z": 0,
+    "height": 110,
+    "width": 222,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "card"
+  }
+}

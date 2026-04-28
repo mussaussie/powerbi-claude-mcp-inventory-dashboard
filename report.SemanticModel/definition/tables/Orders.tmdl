@@ -1,0 +1,383 @@
+table Orders
+	lineageTag: c821b84b-26dd-4dcd-89a2-e9bab29f3223
+
+	measure 'Total Revenue' =
+			-- Revenue = quantity × retail price per order row
+			SUMX(Orders, Orders[Quantity] * RELATED(Price[Retail_Price]))
+		formatString: $#,0.00
+		displayFolder: Sales
+		lineageTag: 2d06bb88-1d01-4cf6-b15a-e8e2b4687656
+
+	measure 'Units Sold' =
+			-- Total units sold across all orders
+			SUM(Orders[Quantity])
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 78561e84-1e81-4a21-a4ef-fcdb8d0e9c90
+
+	measure 'Order Count' =
+			-- Number of order lines
+			COUNTROWS(Orders)
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 905783b2-be42-452b-aad5-726164cbca96
+
+	measure 'Avg Order Value' =
+			-- Average revenue per order line
+			DIVIDE([Total Revenue], [Order Count])
+		formatString: $#,0.00
+		displayFolder: Sales
+		lineageTag: ee34e84c-4f4a-4ef1-8646-737b5e7f5b45
+
+	measure 'Gross Margin %' =
+			-- (Revenue - Cost) / Revenue × 100
+			-- Requires Total Unit Cost calculated column on Costs table
+			DIVIDE(
+			    SUMX(
+			        Orders,
+			        Orders[Quantity] * (
+			            RELATED(Price[Retail_Price]) - RELATED(Costs[Total Unit Cost])
+			        )
+			    ),
+			    [Total Revenue]
+			) * 100
+		formatString: 0.0"%"
+		displayFolder: Profitability
+		lineageTag: aad2db5d-8abc-4247-91f7-d188b2faec75
+
+	measure 'Gross Profit' =
+			-- Absolute gross profit in USD
+			SUMX(
+			    Orders,
+			    Orders[Quantity] * (
+			        RELATED(Price[Retail_Price]) - RELATED(Costs[Total Unit Cost])
+			    )
+			)
+		formatString: $#,0.00
+		displayFolder: Profitability
+		lineageTag: 14061a97-3682-4e02-be3c-5630ccacf17b
+
+	measure 'Remaining Stock' =
+			-- 2021 opening stock minus units sold in current filter context
+			SUMX(Stock, Stock[2021_start_stock]) - [Units Sold]
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: 1607b05a-5f88-43a8-a4f3-2ac4b6fc8a69
+
+	measure 'Days of Supply' =
+			-- How many days of stock remain at current run rate
+			-- Remaining Stock ÷ (Units Sold ÷ 365)
+			DIVIDE(
+			    [Remaining Stock],
+			    DIVIDE([Units Sold], 365)
+			)
+		formatString: #,0.0
+		displayFolder: Inventory
+		lineageTag: 4755f66f-84ee-497f-8eb2-643859a6bf4d
+
+	measure 'Inventory Turnover' =
+			-- Units Sold ÷ average of 2020 sold and 2021 opening stock
+			-- Higher = faster-moving stock
+			DIVIDE(
+			    [Units Sold],
+			    AVERAGEX(
+			        Stock,
+			        (Stock[2020_units_sold] + Stock[2021_start_stock]) / 2
+			    )
+			)
+		formatString: 0.00
+		displayFolder: Inventory
+		lineageTag: 3beb34f3-0f00-409d-a502-e254cbc2da78
+
+	measure 'Unique Customers' =
+			-- Count of distinct non-blank CustomerIDs in Orders
+			DISTINCTCOUNT(Orders[CustomerID])
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 3aaeb696-4efd-4f30-91d7-a6a95597c7f0
+
+	measure HTML_KPI_Row =
+			
+			VAR rev    = [Total Revenue]
+			VAR units  = [Units Sold]
+			VAR orders = [Order Count]
+			VAR cust   = [Unique Customers]
+			VAR css    = "<style>
+			  .kw{display:flex;gap:10px;font-family:Segoe UI,sans-serif;padding:4px}
+			  .kc{flex:1;padding:14px 16px;border-radius:8px;color:#fff}
+			  .kl{font-size:10px;opacity:.75;text-transform:uppercase;letter-spacing:.5px}
+			  .kv{font-size:22px;font-weight:700;margin:4px 0 2px}
+			  .ks{font-size:10px;opacity:.6}
+			</style>"
+			RETURN css &
+			"<div class='kw'>" &
+			  "<div class='kc' style='background:#1A56DB'>" &
+			    "<div class='kl'>Total Revenue</div>" &
+			    "<div class='kv'>$" & FORMAT(rev,"#,##0") & "</div>" &
+			    "<div class='ks'>2021 Full Year</div></div>" &
+			  "<div class='kc' style='background:#0E9F6E'>" &
+			    "<div class='kl'>Units Sold</div>" &
+			    "<div class='kv'>" & FORMAT(units,"#,##0") & "</div>" &
+			    "<div class='ks'>Across all SKUs</div></div>" &
+			  "<div class='kc' style='background:#7E3AF2'>" &
+			    "<div class='kl'>Order Count</div>" &
+			    "<div class='kv'>" & FORMAT(orders,"#,##0") & "</div>" &
+			    "<div class='ks'>Transaction lines</div></div>" &
+			  "<div class='kc' style='background:#E3A008'>" &
+			    "<div class='kl'>Unique Customers</div>" &
+			    "<div class='kv'>" & FORMAT(cust,"#,##0") & "</div>" &
+			    "<div class='ks'>With valid ID</div></div>" &
+			"</div>"
+		lineageTag: 091f142f-0140-4bcc-beb6-f5361e4bfdba
+
+	measure HTML_Top_Products =
+			
+			VAR SkuData =
+			    TOPN( 10,
+			        ADDCOLUMNS(
+			            VALUES( Stock[SKU-ID] ),
+			            "Desc",  CALCULATE( MAX( Stock[description] ) ),
+			            "Cat",   CALCULATE( MAX( categories[category] ) ),
+			            "ABC",   CALCULATE( MAX( Stock[ABC Class] ) ),
+			            "Rev",   [Total Revenue],
+			            "Units", [Units Sold]
+			        ),
+			        [Rev], DESC
+			    )
+			
+			VAR css = "<style>
+			  table{width:100%;border-collapse:collapse;font-family:Segoe UI,sans-serif;font-size:12px}
+			  th{background:#1A3C6E;color:#fff;padding:8px 10px;text-align:left;
+			     font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+			  td{padding:7px 10px;border-bottom:1px solid #E5E7EB}
+			  tr:nth-child(even) td{background:#F9FAFB}
+			  .aA{background:#DBEAFE;color:#1E40AF;padding:2px 6px;border-radius:10px;
+			      font-weight:700;font-size:10px}
+			  .aB{background:#D1FAE5;color:#065F46;padding:2px 6px;border-radius:10px;
+			      font-weight:700;font-size:10px}
+			  .aC{background:#F3F4F6;color:#374151;padding:2px 6px;border-radius:10px;
+			      font-weight:700;font-size:10px}
+			</style>"
+			
+			VAR hdr =
+			  "<table><thead><tr>" &
+			  "<th>#</th><th>SKU</th><th>Description</th><th>Category</th>" &
+			  "<th>ABC</th><th style='text-align:right'>Revenue</th>" &
+			  "<th style='text-align:right'>Units</th>" &
+			  "</tr></thead><tbody>"
+			
+			VAR tbl = CONCATENATEX(
+			    SkuData,
+			    VAR abc = [ABC]
+			    VAR cls = IF(abc="A","aA",IF(abc="B","aB","aC"))
+			    VAR rk  = RANKX(SkuData,[Rev],,DESC,Dense)
+			    RETURN
+			    "<tr>" &
+			    "<td style='color:#9CA3AF;font-weight:700'>" & rk & "</td>" &
+			    "<td style='font-family:Consolas,monospace;font-size:11px'>" & Stock[SKU-ID] & "</td>" &
+			    "<td>" & LEFT([Desc],30) & "</td>" &
+			    "<td style='color:#6B7280;font-size:11px'>" & [Cat] & "</td>" &
+			    "<td><span class='" & cls & "'>" & abc & "</span></td>" &
+			    "<td style='text-align:right;font-weight:600'>" &
+			        "$" & FORMAT([Rev],"#,##0") & "</td>" &
+			    "<td style='text-align:right'>" & FORMAT([Units],"#,##0") & "</td>" &
+			    "</tr>",
+			    ""
+			)
+			
+			RETURN css & hdr & tbl & "</tbody></table>"
+		lineageTag: 409f9cfb-0f28-4511-902b-44c715746c96
+
+	measure HTML_Inventory_Risk = ```
+			
+			VAR InvData =
+			    TOPN( 30,
+			        ADDCOLUMNS(
+			            VALUES( Stock[SKU-ID] ),
+			            "Desc",  CALCULATE( MAX( Stock[description] ) ),
+			            "Cat",   CALCULATE( MAX( categories[category] ) ),
+			            "ABC",   CALCULATE( MAX( Stock[ABC Class] ) ),
+			            "Rem",   [Remaining Stock],
+			            "DoS",   [Days of Supply],
+			            "Turn",  [Inventory Turnover],
+			            "Rev",   [Total Revenue]
+			        ),
+			        [DoS], ASC   -- lowest DoS = most urgent = top
+			    )
+			
+			VAR css = "<style>
+			  table{width:100%;border-collapse:collapse;font-family:Segoe UI,sans-serif;font-size:12px}
+			  th{background:#1A3C6E;color:#fff;padding:8px 10px;font-size:10px;
+			     text-transform:uppercase;letter-spacing:.4px;text-align:left}
+			  td{padding:7px 10px;border-bottom:1px solid #E5E7EB;vertical-align:middle}
+			  tr:nth-child(even) td{background:#F9FAFB}
+			  .dr{background:#FEE2E2;color:#991B1B;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+			  .da{background:#FEF3C7;color:#92400E;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+			  .dg{background:#D1FAE5;color:#065F46;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+			  .aA{background:#DBEAFE;color:#1E40AF;padding:2px 6px;border-radius:10px;font-weight:700;font-size:10px}
+			  .aB{background:#D1FAE5;color:#065F46;padding:2px 6px;border-radius:10px;font-weight:700;font-size:10px}
+			  .aC{background:#F3F4F6;color:#374151;padding:2px 6px;border-radius:10px;font-weight:700;font-size:10px}
+			</style>"
+			
+			VAR hdr =
+			  "<table><thead><tr>" &
+			  "<th>SKU</th><th>Description</th><th>Category</th><th>ABC</th>" &
+			  "<th style='text-align:right'>Remaining</th>" &
+			  "<th style='text-align:right'>Days Supply</th>" &
+			  "<th style='text-align:right'>Turnover</th>" &
+			  "<th style='text-align:right'>Revenue</th>" &
+			  "</tr></thead><tbody>"
+			
+			VAR tbl = CONCATENATEX(
+			    InvData,
+			    VAR dos  = [DoS]
+			    VAR abc  = [ABC]
+			    VAR dcls = IF(dos < 14, "dr", IF(dos < 30, "da", "dg"))
+			    VAR acls = IF(abc="A","aA",IF(abc="B","aB","aC"))
+			    RETURN
+			    "<tr>" &
+			    "<td style='font-family:Consolas;font-size:11px'>" & Stock[SKU-ID] & "</td>" &
+			    "<td>" & LEFT([Desc],28) & "</td>" &
+			    "<td style='font-size:11px;color:#6B7280'>" & [Cat] & "</td>" &
+			    "<td><span class='" & acls & "'>" & abc & "</span></td>" &
+			    "<td style='text-align:right'>" & FORMAT([Rem],"#,##0") & "</td>" &
+			    "<td style='text-align:right'>" &
+			        "<span class='" & dcls & "'>" & FORMAT(dos,"0.0") & "d</span></td>" &
+			    "<td style='text-align:right'>" & FORMAT([Turn],"0.00") & "x</td>" &
+			    "<td style='text-align:right;font-weight:600'>" &
+			        "$" & FORMAT([Rev],"#,##0") & "</td>" &
+			    "</tr>",
+			    ""
+			)
+			
+			RETURN css & hdr & tbl & "</tbody></table>"
+			
+			```
+		lineageTag: 30ec9e33-96fd-4a58-94e0-1e87a3651902
+
+	measure HTML_ABC_Summary = ```
+			
+			VAR totRev = [Total Revenue]
+			VAR aRev   = CALCULATE([Total Revenue], Stock[ABC Class] = "A")
+			VAR bRev   = CALCULATE([Total Revenue], Stock[ABC Class] = "B")
+			VAR cRev   = CALCULATE([Total Revenue], Stock[ABC Class] = "C")
+			VAR aCnt   = CALCULATE(DISTINCTCOUNT(Stock[SKU-ID]), Stock[ABC Class] = "A")
+			VAR bCnt   = CALCULATE(DISTINCTCOUNT(Stock[SKU-ID]), Stock[ABC Class] = "B")
+			VAR cCnt   = CALCULATE(DISTINCTCOUNT(Stock[SKU-ID]), Stock[ABC Class] = "C")
+			VAR aPct   = FORMAT(DIVIDE(aRev, totRev) * 100, "0.0") & "%"
+			VAR bPct   = FORMAT(DIVIDE(bRev, totRev) * 100, "0.0") & "%"
+			VAR cPct   = FORMAT(DIVIDE(cRev, totRev) * 100, "0.0") & "%"
+			VAR aBar   = FORMAT(DIVIDE(aRev, totRev) * 100, "0") & "%"
+			VAR bBar   = FORMAT(DIVIDE(bRev, totRev) * 100, "0") & "%"
+			VAR cBar   = FORMAT(DIVIDE(cRev, totRev) * 100, "0") & "%"
+			
+			VAR css = "<style>
+			  .ab{font-family:Segoe UI,sans-serif;padding:14px}
+			  .at{font-size:13px;font-weight:700;color:#1A3C6E;margin-bottom:14px}
+			  .ar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+			  .ak{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;
+			      justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+			  .al{width:70px;font-size:12px;color:#374151}
+			  .aw{flex:1;height:12px;background:#E5E7EB;border-radius:6px;overflow:hidden}
+			  .af{height:100%;border-radius:6px}
+			  .av{width:40px;text-align:right;font-size:12px;font-weight:600;color:#111}
+			  .as{font-size:10px;color:#9CA3AF;margin-top:-4px}
+			</style>"
+			
+			RETURN css &
+			"<div class='ab'>" &
+			"<div class='at'>ABC Revenue Breakdown</div>" &
+			"<div class='ar'>" &
+			  "<div class='ak' style='background:#1A56DB'>A</div>" &
+			  "<div class='al'>" & FORMAT(aRev/1000,"#,##0") & "K<br/>" &
+			     "<span class='as'>" & aCnt & " SKUs</span></div>" &
+			  "<div class='aw'><div class='af' style='width:" & aBar & ";background:#1A56DB'></div></div>" &
+			  "<div class='av'>" & aPct & "</div></div>" &
+			"<div class='ar'>" &
+			  "<div class='ak' style='background:#0E9F6E'>B</div>" &
+			  "<div class='al'>" & FORMAT(bRev/1000,"#,##0") & "K<br/>" &
+			     "<span class='as'>" & bCnt & " SKUs</span></div>" &
+			  "<div class='aw'><div class='af' style='width:" & bBar & ";background:#0E9F6E'></div></div>" &
+			  "<div class='av'>" & bPct & "</div></div>" &
+			"<div class='ar'>" &
+			  "<div class='ak' style='background:#9CA3AF'>C</div>" &
+			  "<div class='al'>" & FORMAT(cRev/1000,"#,##0") & "K<br/>" &
+			     "<span class='as'>" & cCnt & " SKUs</span></div>" &
+			  "<div class='aw'><div class='af' style='width:" & cBar & ";background:#9CA3AF'></div></div>" &
+			  "<div class='av'>" & cPct & "</div></div>" &
+			"</div>"
+			
+			```
+		lineageTag: 82931074-ec2a-44ac-839c-690b2bf0128a
+
+	column InvoiceNo
+		dataType: int64
+		formatString: 0
+		lineageTag: c7c358d1-dd08-4720-a3e7-bebd6cf7ef5a
+		summarizeBy: sum
+		sourceColumn: InvoiceNo
+
+		annotation SummarizationSetBy = Automatic
+
+	column SKU
+		dataType: string
+		lineageTag: 139d5750-3670-4d04-b633-ae5f887e7554
+		summarizeBy: none
+		sourceColumn: SKU
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: d33977ca-7bc1-4dbd-a25c-d0f59fcc9976
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column InvoiceDate
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 23ed34fa-e030-4be1-bd0e-ddd0f76effb9
+		summarizeBy: none
+		sourceColumn: InvoiceDate
+
+		variation Variation
+			isDefault
+			relationship: 1ad58118-7b8c-4496-96a7-e6b919c2046c
+			defaultHierarchy: LocalDateTable_554f0d9e-7535-4831-a610-fc36e50f83c0.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Country
+		dataType: string
+		lineageTag: 4d1e57be-e0ef-4f45-9913-f6c01a9d24f3
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	column CustomerID
+		dataType: string
+		lineageTag: f70f29cc-9d44-4cab-894a-2324954b2667
+		sourceColumn: CustomerID
+
+	partition Orders = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\Users\mussa\OneDrive\Documents\Claude\Projects\Customer_Inventory_analysis\Datasets\WarmeHands - data.xlsx"), null, true),
+				    Orders_Sheet = Source{[Item="Orders",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Orders_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"InvoiceNo", Int64.Type}, {"SKU", type text}, {"Quantity", Int64.Type}, {"InvoiceDate", type date}, {"Country", type text}}),
+				    #"Split Column" = Table.SplitColumn(#"Changed Type", "Country", Splitter.SplitTextByDelimiter("_", QuoteStyle.Csv), {"CustomerID", "Country"}),
+				    #"Changed Type2" = Table.TransformColumnTypes(#"Split Column",{{"CustomerID", type text}, {"Country", type text}}),
+				    #"Normalized SKU" = Table.TransformColumns(#"Changed Type2", {{"SKU", each Text.Upper(Text.Trim(Text.Replace(_, "SKU-", ""))), type text}})
+				in
+				    #"Normalized SKU"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,34 @@
+table categories
+	lineageTag: 47c78d09-b3b0-4316-9064-822542e4c9ad
+
+	column ID
+		dataType: string
+		lineageTag: 6af4d43f-4398-4592-995c-7db67e833eb5
+		summarizeBy: none
+		sourceColumn: Column1
+
+		annotation SummarizationSetBy = Automatic
+
+	column category
+		dataType: string
+		lineageTag: 60a09acb-127c-4b50-8c7e-93393627d3cb
+		summarizeBy: none
+		sourceColumn: Column2
+
+		annotation SummarizationSetBy = Automatic
+
+	partition categories = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents("C:\Users\mussa\OneDrive\Documents\Claude\Projects\Customer_Inventory_analysis\Datasets\categories.csv"),[Delimiter=",", Columns=2, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Replaced Value" = Table.ReplaceValue(#"Promoted Headers","home acce","home accessories",Replacer.ReplaceValue,{"category"}),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Replaced Value",{{"ID", type text}, {"category", type text}}),
+				    #"Normalized SKU" = Table.TransformColumns(#"Changed Type", {{"ID", each Text.Upper(Text.Trim(Text.Replace(_, "SKU-", ""))), type text}}),
+				    #"Renamed to Model Names" = Table.RenameColumns(#"Normalized SKU", {{"ID", "Column1"}, {"category", "Column2"}})
+				in
+				    #"Renamed to Model Names"
+
+	annotation PBI_ResultType = Table
+

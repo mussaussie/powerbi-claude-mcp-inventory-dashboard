@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "cd_bar_abc_rev",
+  "position": {
+    "x": 872,
+    "y": 418,
+    "z": 0,
+    "height": 285,
+    "width": 392,
+    "tabOrder": 8
+  },
+  "visual": {
+    "visualType": "barChart"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "pds_bar_dos_abc",
+  "position": {
+    "x": 928,
+    "y": 142,
+    "z": 0,
+    "height": 400,
+    "width": 336,
+    "tabOrder": 6
+  },
+  "visual": {
+    "visualType": "barChart"
+  }
+}

@@ -1,0 +1,27 @@
+model Model
+	culture: en-AU
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-AU
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["Costs","Customer","Country","Price","Stock","Orders","categories"]
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+ref table Costs
+ref table Customer
+ref table DateTableTemplate_3ea28b88-95e2-4fbd-b678-228aad2d425e
+ref table LocalDateTable_5eef9c6a-14ac-4fd4-8d3d-bd4af165cc89
+ref table Country
+ref table Price
+ref table Stock
+ref table Orders
+ref table LocalDateTable_554f0d9e-7535-4831-a610-fc36e50f83c0
+ref table categories
+
+ref cultureInfo en-AU
+

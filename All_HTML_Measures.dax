@@ -1,0 +1,379 @@
+-- =========================================================
+-- Measure 1: HTML_KPI_Row
+-- =========================================================
+HTML_KPI_Row =
+VAR rev    = [Total Revenue]
+VAR units  = [Units Sold]
+VAR orders = [Order Count]
+VAR cust   = [Unique Customers]
+VAR css    = "<style>
+  .kw{display:flex;gap:10px;font-family:Segoe UI,sans-serif;padding:4px}
+  .kc{flex:1;padding:14px 16px;border-radius:8px;color:#fff}
+  .kl{font-size:10px;opacity:.75;text-transform:uppercase;letter-spacing:.5px}
+  .kv{font-size:22px;font-weight:700;margin:4px 0 2px}
+  .ks{font-size:10px;opacity:.6}
+</style>"
+RETURN css &
+"<div class='kw'>" &
+  "<div class='kc' style='background:#1A56DB'>" &
+    "<div class='kl'>Total Revenue</div>" &
+    "<div class='kv'>$" & FORMAT(rev,"#,##0") & "</div>" &
+    "<div class='ks'>2021 Full Year</div></div>" &
+  "<div class='kc' style='background:#0E9F6E'>" &
+    "<div class='kl'>Units Sold</div>" &
+    "<div class='kv'>" & FORMAT(units,"#,##0") & "</div>" &
+    "<div class='ks'>Across all SKUs</div></div>" &
+  "<div class='kc' style='background:#7E3AF2'>" &
+    "<div class='kl'>Order Count</div>" &
+    "<div class='kv'>" & FORMAT(orders,"#,##0") & "</div>" &
+    "<div class='ks'>Transaction lines</div></div>" &
+  "<div class='kc' style='background:#E3A008'>" &
+    "<div class='kl'>Unique Customers</div>" &
+    "<div class='kv'>" & FORMAT(cust,"#,##0") & "</div>" &
+    "<div class='ks'>With valid ID</div></div>" &
+"</div>"
+
+-- =========================================================
+-- Measure 2: HTML_Top_Products
+-- =========================================================
+HTML_Top_Products =
+VAR SkuData =
+    TOPN( 10,
+        ADDCOLUMNS(
+            VALUES( Stock[SKU-ID] ),
+            "Desc",  CALCULATE( MAX( Stock[description] ) ),
+            "Cat",   CALCULATE( MAX( categories[category] ) ),
+            "ABC",   CALCULATE( MAX( Stock[ABC Class] ) ),
+            "Rev",   [Total Revenue],
+            "Units", [Units Sold]
+        ),
+        [Rev], DESC
+    )
+
+VAR css = "<style>
+  table{width:100%;border-collapse:collapse;font-family:Segoe UI,sans-serif;font-size:12px}
+  th{background:#1A3C6E;color:#fff;padding:8px 10px;text-align:left;
+     font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+  td{padding:7px 10px;border-bottom:1px solid #E5E7EB}
+  tr:nth-child(even) td{background:#F9FAFB}
+  .aA{background:#DBEAFE;color:#1E40AF;padding:2px 6px;border-radius:10px;
+      font-weight:700;font-size:10px}
+  .aB{background:#D1FAE5;color:#065F46;padding:2px 6px;border-radius:10px;
+      font-weight:700;font-size:10px}
+  .aC{background:#F3F4F6;color:#374151;padding:2px 6px;border-radius:10px;
+      font-weight:700;font-size:10px}
+</style>"
+
+VAR hdr =
+  "<table><thead><tr>" &
+  "<th>#</th><th>SKU</th><th>Description</th><th>Category</th>" &
+  "<th>ABC</th><th style='text-align:right'>Revenue</th>" &
+  "<th style='text-align:right'>Units</th>" &
+  "</tr></thead><tbody>"
+
+VAR tbl = CONCATENATEX(
+    SkuData,
+    VAR abc = [ABC]
+    VAR cls = IF(abc="A","aA",IF(abc="B","aB","aC"))
+    VAR rk  = RANKX(SkuData,[Rev],,DESC,Dense)
+    RETURN
+    "<tr>" &
+    "<td style='color:#9CA3AF;font-weight:700'>" & rk & "</td>" &
+    "<td style='font-family:Consolas,monospace;font-size:11px'>" & Stock[SKU-ID] & "</td>" &
+    "<td>" & LEFT([Desc],30) & "</td>" &
+    "<td style='color:#6B7280;font-size:11px'>" & [Cat] & "</td>" &
+    "<td><span class='" & cls & "'>" & abc & "</span></td>" &
+    "<td style='text-align:right;font-weight:600'>" &
+        "$" & FORMAT([Rev],"#,##0") & "</td>" &
+    "<td style='text-align:right'>" & FORMAT([Units],"#,##0") & "</td>" &
+    "</tr>",
+    ""
+)
+
+RETURN css & hdr & tbl & "</tbody></table>"
+
+-- =========================================================
+-- Measure 3: HTML_Inventory_Risk
+-- =========================================================
+HTML_Inventory_Risk =
+VAR InvData =
+    TOPN( 30,
+        ADDCOLUMNS(
+            VALUES( Stock[SKU-ID] ),
+            "Desc",  CALCULATE( MAX( Stock[description] ) ),
+            "Cat",   CALCULATE( MAX( categories[category] ) ),
+            "ABC",   CALCULATE( MAX( Stock[ABC Class] ) ),
+            "Rem",   [Remaining Stock],
+            "DoS",   [Days of Supply],
+            "Turn",  [Inventory Turnover],
+            "Rev",   [Total Revenue]
+        ),
+        [DoS], ASC   -- lowest DoS = most urgent = top
+    )
+
+VAR css = "<style>
+  table{width:100%;border-collapse:collapse;font-family:Segoe UI,sans-serif;font-size:12px}
+  th{background:#1A3C6E;color:#fff;padding:8px 10px;font-size:10px;
+     text-transform:uppercase;letter-spacing:.4px;text-align:left}
+  td{padding:7px 10px;border-bottom:1px solid #E5E7EB;vertical-align:middle}
+  tr:nth-child(even) td{background:#F9FAFB}
+  .dr{background:#FEE2E2;color:#991B1B;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+  .da{background:#FEF3C7;color:#92400E;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+  .dg{background:#D1FAE5;color:#065F46;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+  .aA{background:#DBEAFE;color:#1E40AF;padding:2px 6px;border-radius:10px;font-weight:700;font-size:10px}
+  .aB{background:#D1FAE5;color:#065F46;padding:2px 6px;border-radius:10px;font-weight:700;font-size:10px}
+  .aC{background:#F3F4F6;color:#374151;padding:2px 6px;border-radius:10px;font-weight:700;font-size:10px}
+</style>"
+
+VAR hdr =
+  "<table><thead><tr>" &
+  "<th>SKU</th><th>Description</th><th>Category</th><th>ABC</th>" &
+  "<th style='text-align:right'>Remaining</th>" &
+  "<th style='text-align:right'>Days Supply</th>" &
+  "<th style='text-align:right'>Turnover</th>" &
+  "<th style='text-align:right'>Revenue</th>" &
+  "</tr></thead><tbody>"
+
+VAR tbl = CONCATENATEX(
+    InvData,
+    VAR dos  = [DoS]
+    VAR abc  = [ABC]
+    VAR dcls = IF(dos < 14, "dr", IF(dos < 30, "da", "dg"))
+    VAR acls = IF(abc="A","aA",IF(abc="B","aB","aC"))
+    RETURN
+    "<tr>" &
+    "<td style='font-family:Consolas;font-size:11px'>" & Stock[SKU-ID] & "</td>" &
+    "<td>" & LEFT([Desc],28) & "</td>" &
+    "<td style='font-size:11px;color:#6B7280'>" & [Cat] & "</td>" &
+    "<td><span class='" & acls & "'>" & abc & "</span></td>" &
+    "<td style='text-align:right'>" & FORMAT([Rem],"#,##0") & "</td>" &
+    "<td style='text-align:right'>" &
+        "<span class='" & dcls & "'>" & FORMAT(dos,"0.0") & "d</span></td>" &
+    "<td style='text-align:right'>" & FORMAT([Turn],"0.00") & "x</td>" &
+    "<td style='text-align:right;font-weight:600'>" &
+        "$" & FORMAT([Rev],"#,##0") & "</td>" &
+    "</tr>",
+    ""
+)
+
+RETURN css & hdr & tbl & "</tbody></table>"
+
+-- =========================================================
+-- Measure 4: HTML_ABC_Summary
+-- =========================================================
+HTML_ABC_Summary =
+VAR totRev = [Total Revenue]
+VAR aRev   = CALCULATE([Total Revenue], Stock[ABC Class] = "A")
+VAR bRev   = CALCULATE([Total Revenue], Stock[ABC Class] = "B")
+VAR cRev   = CALCULATE([Total Revenue], Stock[ABC Class] = "C")
+VAR aCnt   = CALCULATE(DISTINCTCOUNT(Stock[SKU-ID]), Stock[ABC Class] = "A")
+VAR bCnt   = CALCULATE(DISTINCTCOUNT(Stock[SKU-ID]), Stock[ABC Class] = "B")
+VAR cCnt   = CALCULATE(DISTINCTCOUNT(Stock[SKU-ID]), Stock[ABC Class] = "C")
+VAR aPct   = FORMAT(DIVIDE(aRev, totRev) * 100, "0.0") & "%"
+VAR bPct   = FORMAT(DIVIDE(bRev, totRev) * 100, "0.0") & "%"
+VAR cPct   = FORMAT(DIVIDE(cRev, totRev) * 100, "0.0") & "%"
+VAR aBar   = FORMAT(DIVIDE(aRev, totRev) * 100, "0") & "%"
+VAR bBar   = FORMAT(DIVIDE(bRev, totRev) * 100, "0") & "%"
+VAR cBar   = FORMAT(DIVIDE(cRev, totRev) * 100, "0") & "%"
+
+VAR css = "<style>
+  .ab{font-family:Segoe UI,sans-serif;padding:14px}
+  .at{font-size:13px;font-weight:700;color:#1A3C6E;margin-bottom:14px}
+  .ar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .ak{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;
+      justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+  .al{width:70px;font-size:12px;color:#374151}
+  .aw{flex:1;height:12px;background:#E5E7EB;border-radius:6px;overflow:hidden}
+  .af{height:100%;border-radius:6px}
+  .av{width:40px;text-align:right;font-size:12px;font-weight:600;color:#111}
+  .as{font-size:10px;color:#9CA3AF;margin-top:-4px}
+</style>"
+
+RETURN css &
+"<div class='ab'>" &
+"<div class='at'>ABC Revenue Breakdown</div>" &
+"<div class='ar'>" &
+  "<div class='ak' style='background:#1A56DB'>A</div>" &
+  "<div class='al'>" & FORMAT(aRev/1000,"#,##0") & "K<br/>" &
+     "<span class='as'>" & aCnt & " SKUs</span></div>" &
+  "<div class='aw'><div class='af' style='width:" & aBar & ";background:#1A56DB'></div></div>" &
+  "<div class='av'>" & aPct & "</div></div>" &
+"<div class='ar'>" &
+  "<div class='ak' style='background:#0E9F6E'>B</div>" &
+  "<div class='al'>" & FORMAT(bRev/1000,"#,##0") & "K<br/>" &
+     "<span class='as'>" & bCnt & " SKUs</span></div>" &
+  "<div class='aw'><div class='af' style='width:" & bBar & ";background:#0E9F6E'></div></div>" &
+  "<div class='av'>" & bPct & "</div></div>" &
+"<div class='ar'>" &
+  "<div class='ak' style='background:#9CA3AF'>C</div>" &
+  "<div class='al'>" & FORMAT(cRev/1000,"#,##0") & "K<br/>" &
+     "<span class='as'>" & cCnt & " SKUs</span></div>" &
+  "<div class='aw'><div class='af' style='width:" & cBar & ";background:#9CA3AF'></div></div>" &
+  "<div class='av'>" & cPct & "</div></div>" &
+"</div>"
+
+-- =========================================================
+-- Measure 5: HTML_Purchase_Reorder
+-- =========================================================
+HTML_Purchase_Reorder =
+VAR lt = [Lead Time Value]   -- from what-if parameter
+
+VAR PurchData =
+    TOPN( 40,
+        ADDCOLUMNS(
+            VALUES( Stock[SKU-ID] ),
+            "Desc",  CALCULATE( MAX( Stock[description] ) ),
+            "Cat",   CALCULATE( MAX( categories[category] ) ),
+            "ABC",   CALCULATE( MAX( Stock[ABC Class] ) ),
+            "Rem",   [Remaining Stock],
+            "DoS",   [Days of Supply],
+            "Units", [Units Sold],
+            "Rev",   [Total Revenue]
+        ),
+        [DoS], ASC
+    )
+
+VAR css = "<style>
+  table{width:100%;border-collapse:collapse;font-family:Segoe UI,sans-serif;font-size:12px}
+  th{background:#064E3B;color:#fff;padding:8px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+  td{padding:7px 10px;border-bottom:1px solid #E5E7EB}
+  tr:nth-child(even) td{background:#F9FAFB}
+  .dr{background:#FEE2E2;color:#991B1B;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+  .da{background:#FEF3C7;color:#92400E;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+  .dg{background:#D1FAE5;color:#065F46;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px}
+  .aA{background:#DBEAFE;color:#1E40AF;padding:2px 6px;border-radius:10px;font-weight:700;font-size:10px}
+  .aB{background:#D1FAE5;color:#065F46;padding:2px 6px;border-radius:10px;font-weight:700;font-size:10px}
+  .rq{font-weight:700;color:#1A56DB}
+</style>"
+
+VAR hdr =
+  "<table><thead><tr>" &
+  "<th>SKU</th><th>Description</th><th>ABC</th>" &
+  "<th style='text-align:right'>Remaining</th>" &
+  "<th style='text-align:right'>Days Supply</th>" &
+  "<th style='text-align:right'>Daily Rate</th>" &
+  "<th style='text-align:right'>Reorder Qty (" & lt & "d)</th>" &
+  "</tr></thead><tbody>"
+
+VAR tbl = CONCATENATEX(
+    PurchData,
+    VAR dos     = [DoS]
+    VAR abc     = [ABC]
+    VAR daily   = DIVIDE([Units], 365)
+    VAR reorder = CEILING(daily * lt, 1)
+    VAR dcls    = IF(dos < 14,"dr",IF(dos < 30,"da","dg"))
+    VAR acls    = IF(abc="A","aA",IF(abc="B","aB","aC"))
+    RETURN
+    "<tr>" &
+    "<td style='font-family:Consolas;font-size:11px'>" & Stock[SKU-ID] & "</td>" &
+    "<td>" & LEFT([Desc],28) & "</td>" &
+    "<td><span class='" & acls & "'>" & abc & "</span></td>" &
+    "<td style='text-align:right'>" & FORMAT([Rem],"#,##0") & "</td>" &
+    "<td style='text-align:right'>" &
+        "<span class='" & dcls & "'>" & FORMAT(dos,"0.0") & "d</span></td>" &
+    "<td style='text-align:right;color:#6B7280'>" & FORMAT(daily,"0.0") & "</td>" &
+    "<td style='text-align:right'><span class='rq'>" &
+        FORMAT(reorder,"#,##0") & "</span></td>" &
+    "</tr>",
+    ""
+)
+
+RETURN css & hdr & tbl & "</tbody></table>"
+
+-- =========================================================
+-- Measure 6: HTML_SKU_Profile
+-- =========================================================
+HTML_SKU_Profile =
+VAR skuId   = SELECTEDVALUE(Stock[SKU-ID], "—")
+VAR skuDesc = SELECTEDVALUE(Stock[description], "Select a SKU")
+VAR skuCat  = SELECTEDVALUE(categories[category], "—")
+VAR skuABC  = SELECTEDVALUE(Stock[ABC Class], "—")
+VAR rev     = [Total Revenue]
+VAR units   = [Units Sold]
+VAR rem     = [Remaining Stock]
+VAR dos     = [Days of Supply]
+VAR turn    = [Inventory Turnover]
+VAR margin  = [Gross Margin %]
+
+VAR abcClr  = IF(skuABC="A","#1A56DB",IF(skuABC="B","#0E9F6E","#9CA3AF"))
+VAR dosBg   = IF(dos < 14,"#FEE2E2",IF(dos < 30,"#FEF3C7","#D1FAE5"))
+VAR dosClr  = IF(dos < 14,"#991B1B",IF(dos < 30,"#92400E","#065F46"))
+
+VAR css = "<style>
+  .sp{font-family:Segoe UI,sans-serif;padding:16px}
+  .sh{font-size:11px;font-weight:600;color:#6B7280;text-transform:uppercase;
+      letter-spacing:.5px;margin-bottom:14px;padding-bottom:8px;
+      border-bottom:2px solid #E5E7EB}
+  .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sk{background:#F8FAFC;border-radius:6px;padding:10px 12px}
+  .sl{font-size:10px;text-transform:uppercase;color:#9CA3AF;letter-spacing:.4px}
+  .sv{font-size:16px;font-weight:700;margin-top:3px;color:#111928}
+  .sa{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+</style>"
+
+RETURN css &
+"<div class='sp'>" &
+"<div class='sh'>" & skuDesc & "</div>" &
+"<div class='sg'>" &
+  "<div class='sk'><div class='sl'>ABC Class</div>" &
+    "<div class='sv'><span class='sa' style='background:" & abcClr & "20;color:" & abcClr & "'>" &
+    skuABC & "</span></div></div>" &
+  "<div class='sk'><div class='sl'>Category</div>" &
+    "<div class='sv' style='font-size:13px'>" & skuCat & "</div></div>" &
+  "<div class='sk'><div class='sl'>Revenue</div>" &
+    "<div class='sv'>$" & FORMAT(rev,"#,##0") & "</div></div>" &
+  "<div class='sk'><div class='sl'>Units Sold</div>" &
+    "<div class='sv'>" & FORMAT(units,"#,##0") & "</div></div>" &
+  "<div class='sk'><div class='sl'>Remaining Stock</div>" &
+    "<div class='sv'>" & FORMAT(rem,"#,##0") & "</div></div>" &
+  "<div class='sk'><div class='sl'>Days of Supply</div>" &
+    "<div class='sv'><span class='sa' style='background:" & dosBg & ";color:" & dosClr & "'>" &
+    FORMAT(dos,"0.0") & " days</span></div></div>" &
+  "<div class='sk'><div class='sl'>Inv. Turnover</div>" &
+    "<div class='sv'>" & FORMAT(turn,"0.00") & "x</div></div>" &
+  "<div class='sk'><div class='sl'>Gross Margin %</div>" &
+    "<div class='sv'>" & FORMAT(margin,"0.0") & "%</div></div>" &
+"</div></div>"
+
+-- =========================================================
+-- Measure 7: HTML_Country_Profile
+-- =========================================================
+HTML_Country_Profile =
+VAR ctry   = SELECTEDVALUE(Country[Country], "All Countries")
+VAR rev    = [Total Revenue]
+VAR orders = [Order Count]
+VAR cust   = [Unique Customers]
+VAR units  = [Units Sold]
+VAR share  = FORMAT(DIVIDE(rev, CALCULATE([Total Revenue], ALL(Country))) * 100, "0.0") & "%"
+
+VAR css = "<style>
+  .cp{font-family:Segoe UI,sans-serif;padding:10px}
+  .ch{font-size:13px;font-weight:700;color:#1A3C6E;margin-bottom:10px}
+  .cg{display:flex;gap:10px}
+  .ck{flex:1;padding:12px 14px;border-radius:8px;color:#fff}
+  .cl{font-size:10px;opacity:.75;text-transform:uppercase;letter-spacing:.5px}
+  .cv{font-size:20px;font-weight:700;margin:3px 0 2px}
+  .cs{font-size:10px;opacity:.6}
+</style>"
+
+RETURN css &
+"<div class='cp'>" &
+"<div class='ch'>" & ctry & " — Market Overview</div>" &
+"<div class='cg'>" &
+  "<div class='ck' style='background:#1A56DB'>" &
+    "<div class='cl'>Revenue</div>" &
+    "<div class='cv'>$" & FORMAT(rev,"#,##0") & "</div>" &
+    "<div class='cs'>" & share & " of total</div></div>" &
+  "<div class='ck' style='background:#0E9F6E'>" &
+    "<div class='cl'>Orders</div>" &
+    "<div class='cv'>" & FORMAT(orders,"#,##0") & "</div>" &
+    "<div class='cs'>Transaction lines</div></div>" &
+  "<div class='ck' style='background:#7E3AF2'>" &
+    "<div class='cl'>Customers</div>" &
+    "<div class='cv'>" & FORMAT(cust,"#,##0") & "</div>" &
+    "<div class='cs'>Unique IDs</div></div>" &
+  "<div class='ck' style='background:#E3A008'>" &
+    "<div class='cl'>Units Sold</div>" &
+    "<div class='cv'>" & FORMAT(units,"#,##0") & "</div>" &
+    "<div class='cs'>All SKUs</div></div>" &
+"</div></div>"

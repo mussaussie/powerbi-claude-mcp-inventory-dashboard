@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "es_table_top5",
+  "position": {
+    "x": 16,
+    "y": 418,
+    "z": 0,
+    "height": 290,
+    "width": 840,
+    "tabOrder": 8
+  },
+  "visual": {
+    "visualType": "tableEx"
+  }
+}

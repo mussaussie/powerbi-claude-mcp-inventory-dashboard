@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "sku_table_cost",
+  "position": {
+    "x": 612,
+    "y": 418,
+    "z": 0,
+    "height": 285,
+    "width": 652,
+    "tabOrder": 8
+  },
+  "visual": {
+    "visualType": "tableEx"
+  }
+}

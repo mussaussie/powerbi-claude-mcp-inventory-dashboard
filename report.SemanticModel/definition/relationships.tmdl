@@ -1,0 +1,34 @@
+relationship 5331a58f-b482-484b-9cf5-df3590eb0ca4
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Customer.InvoiceDate
+	toColumn: LocalDateTable_5eef9c6a-14ac-4fd4-8d3d-bd4af165cc89.Date
+
+relationship 1ad58118-7b8c-4496-96a7-e6b919c2046c
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Orders.InvoiceDate
+	toColumn: LocalDateTable_554f0d9e-7535-4831-a610-fc36e50f83c0.Date
+
+relationship AutoDetected_de825625-5245-4550-805d-5bdd54d6b3e3
+	fromColumn: Orders.SKU
+	toColumn: Stock.SKU-ID
+
+relationship Orders_SKU_Price_ID
+	fromColumn: Orders.SKU
+	toColumn: Price.ID
+
+relationship Orders_SKU_Costs_SKU
+	fromColumn: Orders.SKU
+	toColumn: Costs.SKU
+
+relationship Orders_SKU_categories_ID
+	fromColumn: Orders.SKU
+	toColumn: categories.ID
+
+relationship Orders_Country_Country_Country
+	fromColumn: Orders.Country
+	toColumn: Country.Country
+
+relationship Orders_CustomerID_Customer_CustomerID
+	fromColumn: Orders.CustomerID
+	toColumn: Customer.CustomerID
+

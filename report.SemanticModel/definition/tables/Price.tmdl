@@ -1,0 +1,36 @@
+table Price
+	lineageTag: eaed0b84-96ad-469b-9c31-48a3084429d6
+
+	column ID
+		dataType: string
+		lineageTag: 1300e725-34d3-4a12-9305-68fb545cfb84
+		summarizeBy: none
+		sourceColumn: Column1
+
+		annotation SummarizationSetBy = Automatic
+
+	column Retail_Price
+		dataType: double
+		formatString: #,0.00
+		lineageTag: ca5ecf61-52b0-47c0-996c-89b445b64587
+		summarizeBy: sum
+		sourceColumn: Column2
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Price = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\Users\mussa\OneDrive\Documents\Claude\Projects\Customer_Inventory_analysis\Datasets\WarmeHands - data.xlsx"), null, true),
+				    Price_Sheet = Source{[Item="Price",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Price_Sheet, [PromoteAllScalars=true]),
+				    #"Replaced Value" = Table.ReplaceValue(#"Promoted Headers","$$","",Replacer.ReplaceText,{"Retail_Price"}),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Replaced Value",{{"ID", type text}, {"Retail_Price", type number}}),
+				    #"Normalized SKU" = Table.TransformColumns(#"Changed Type", {{"ID", each Text.Upper(Text.Trim(Text.Replace(_, "SKU-", ""))), type text}}),
+				    #"Renamed to Model Names" = Table.RenameColumns(#"Normalized SKU", {{"ID", "Column1"}, {"Retail_Price", "Column2"}})
+				in
+				    #"Renamed to Model Names"
+
+	annotation PBI_ResultType = Table
+

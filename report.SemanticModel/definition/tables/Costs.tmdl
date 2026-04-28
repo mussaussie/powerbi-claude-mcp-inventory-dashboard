@@ -1,0 +1,85 @@
+table Costs
+	lineageTag: c3403a3f-4e84-4f3d-9c27-416998873c84
+
+	column SKU
+		dataType: string
+		lineageTag: 6cfb2251-436f-40f5-87d4-a4e5321db03a
+		summarizeBy: none
+		sourceColumn: SKU
+
+		annotation SummarizationSetBy = Automatic
+
+	column raw_material
+		dataType: double
+		lineageTag: f089093b-e44d-4bb1-ac88-fdd2d3fbf68e
+		summarizeBy: sum
+		sourceColumn: raw_material
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column factory_labor
+		dataType: double
+		lineageTag: cda53e41-6e10-4dbf-b261-6a84596a0153
+		summarizeBy: sum
+		sourceColumn: factory_labor
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column factory_equipment_rent
+		dataType: string
+		lineageTag: 2e06916a-acf8-4a33-82f9-358a484c48e4
+		summarizeBy: none
+		sourceColumn: factory_equipment_rent
+
+		annotation SummarizationSetBy = Automatic
+
+	column distribution
+		dataType: double
+		lineageTag: d60e6ec8-e93d-4447-9e08-98cf259ae468
+		summarizeBy: sum
+		sourceColumn: distribution
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column advertisement
+		dataType: double
+		lineageTag: ce153733-743e-4929-8a60-113aaf06dbe4
+		summarizeBy: sum
+		sourceColumn: advertisement
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Total Unit Cost' =
+			-- Sum of direct manufacturing cost components per SKU (COGS)
+			-- Excludes Operating Expenses (distribution, advertisement)
+			Costs[raw_material] + Costs[factory_labor] + Costs[factory_equipment_rent]
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 901e5f21-ce9b-47ea-b085-60ecbf68cfdb
+		summarizeBy: sum
+
+	partition Costs = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\Users\mussa\OneDrive\Documents\Claude\Projects\Customer_Inventory_analysis\Datasets\WarmeHands - data.xlsx"), null, true),
+				    Costs_Sheet = Source{[Item="Costs",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Costs_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Promoted Headers",{{"SKU", type text}, {"raw_material", type number}, {"factory_labor", type number}, {"factory_equipment_rent", type text}, {"distribution", type number}, {"advertisement", type number}}),
+				    #"Replaced Dots" = Table.ReplaceValue(#"Changed Type1","..",".",Replacer.ReplaceText,{"factory_equipment_rent"}),
+				    #"Changed Type2" = Table.TransformColumnTypes(#"Replaced Dots",{{"factory_equipment_rent", type number}}),
+				    #"Removed Duplicates" = Table.Distinct(#"Changed Type2", {"SKU"}),
+				    #"Normalized SKU" = Table.TransformColumns(#"Removed Duplicates", {{"SKU", each Text.Upper(Text.Trim(Text.Replace(_, "SKU-", ""))), type text}})
+				in
+				    #"Normalized SKU"
+
+	annotation PBI_ResultType = Table
+

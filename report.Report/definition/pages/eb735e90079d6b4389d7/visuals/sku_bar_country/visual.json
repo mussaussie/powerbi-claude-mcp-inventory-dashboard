@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "sku_bar_country",
+  "position": {
+    "x": 16,
+    "y": 418,
+    "z": 0,
+    "height": 285,
+    "width": 580,
+    "tabOrder": 7
+  },
+  "visual": {
+    "visualType": "barChart"
+  }
+}

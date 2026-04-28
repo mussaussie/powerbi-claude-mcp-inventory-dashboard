@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "pp_bar_margin_by_cat",
+  "position": {
+    "x": 612,
+    "y": 142,
+    "z": 0,
+    "height": 280,
+    "width": 652,
+    "tabOrder": 6
+  },
+  "visual": {
+    "visualType": "barChart"
+  }
+}

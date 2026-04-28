@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "sku_line_monthly",
+  "position": {
+    "x": 16,
+    "y": 142,
+    "z": 0,
+    "height": 260,
+    "width": 780,
+    "tabOrder": 5
+  },
+  "visual": {
+    "visualType": "lineChart"
+  }
+}

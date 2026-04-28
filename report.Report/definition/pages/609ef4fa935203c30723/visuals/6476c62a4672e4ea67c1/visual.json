@@ -1,0 +1,56 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "6476c62a4672e4ea67c1",
+  "position": {
+    "x": 0,
+    "y": 138.80597014925374,
+    "z": 2,
+    "height": 372.53731343283579,
+    "width": 625.97014925373128,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "htmlContent443BE3AD55E043BF878BED274D3A6855",
+    "query": {
+      "queryState": {
+        "content": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Orders"
+                    }
+                  },
+                  "Property": "HTML_Top_Products"
+                }
+              },
+              "queryRef": "Orders.HTML_Top_Products",
+              "nativeQueryRef": "HTML_Top_Products"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "b1f0fee52908359abdac",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Orders"
+              }
+            },
+            "Property": "HTML_Top_Products"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}
