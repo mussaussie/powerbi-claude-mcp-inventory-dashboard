@@ -2,7 +2,7 @@
 
 > Inventory analysis dashboard built in **Power BI** using a **fictional DataCamp dataset**, with **Claude Code + Power BI MCP** used for data modeling, DAX, and report buildout.
 
-![Dashboard Showcase](screenshots/dashboard_showcase.png)
+![Executive Summary](screenshots/executive_summary_latest.png)
 
 ## How To View
 
@@ -108,16 +108,13 @@ This made it possible to publish a dashboard preview that anyone can open in a b
 ## Screenshots
 
 ### Executive Summary
-![Executive Summary](screenshots/exec_summary_clean.png)
-
-### Inventory Status
-![Inventory Status](screenshots/inventory_status.png)
+![Executive Summary](screenshots/executive_summary_latest.png)
 
 ### Purchase Decision Support
-![Purchase Decisions](screenshots/purchase_decisions.png)
+![Purchase Decisions](screenshots/purchase_decisions_latest.png)
 
-### HTML Content Visual via DAX
-![HTML DAX Visual](screenshots/html_dax_visual.png)
+### Country Detail
+![Country Detail](screenshots/country_detail_latest.png)
 
 ## Key Analysis Areas
 
@@ -136,11 +133,9 @@ Customer_Inventory_analysis/
 ├── report.Report/
 ├── report.SemanticModel/
 ├── screenshots/
-│   ├── dashboard_showcase.png
-│   ├── exec_summary_clean.png
-│   ├── inventory_status.png
-│   ├── purchase_decisions.png
-│   └── html_dax_visual.png
+│   ├── executive_summary_latest.png
+│   ├── purchase_decisions_latest.png
+│   └── country_detail_latest.png
 ├── WarmeHands_Dashboard.html
 ├── All_HTML_Measures.dax
 └── .gitignore
